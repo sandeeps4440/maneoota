@@ -1,0 +1,112 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Your Cart — Mane OOta{% endblock %}
+{% block content %}
+<div class="app-wrapper">
+  <header class="top-bar">
+    <a href="/menu/" class="back-link">← Menu</a>
+    <img src="{% static 'logo.png' %}" alt="Sandeep S Restaurant" class="topbar-logo"><div class="top-logo-text">Your Order 🛒</div>
+    <div></div>
+  </header>
+
+  <div class="cart-page">
+    {% if cart_items %}
+    <div class="cart-items">
+      {% for ci in cart_items %}
+      <div class="cart-item" id="ci-{{ ci.item.id }}">
+        <div class="ci-left">
+          <span class="ci-emoji">{{ ci.item.emoji }}</span>
+          <div>
+            <div class="ci-name">{{ ci.item.name }}</div>
+            <div class="ci-unit">₹{{ ci.item.price }} each</div>
+          </div>
+        </div>
+        <div class="ci-right">
+          <div class="qty-row">
+            <button class="qty-btn" onclick="cartChange({{ ci.item.id }}, 'remove')">−</button>
+            <span class="qty-num" id="qty-{{ ci.item.id }}">{{ ci.qty }}</span>
+            <button class="qty-btn" onclick="cartChange({{ ci.item.id }}, 'add')">+</button>
+          </div>
+          <span class="ci-total" id="total-{{ ci.item.id }}">₹{{ ci.line_total }}</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="order-summary-box">
+      <div class="summary-row"><span>Subtotal</span><span>₹{{ subtotal }}</span></div>
+      <div class="summary-row"><span>GST (5%)</span><span>₹{{ tax }}</span></div>
+      <div class="summary-row total-row"><span>Total</span><span>₹{{ total }}</span></div>
+    </div>
+
+    <form method="post" action="/order/place/" id="order-form">
+      {% csrf_token %}
+      <div class="form-group">
+        <label>Phone (optional)</label>
+        <input type="tel" name="phone" placeholder="Your phone number" maxlength="15">
+      </div>
+      <div class="form-group">
+        <label>Table Number (optional)</label>
+        <input type="text" name="table" placeholder="e.g. T-4" maxlength="10">
+      </div>
+      <div class="form-group">
+        <label>Special Notes</label>
+        <textarea name="notes" placeholder="Allergies, preferences..." rows="2"></textarea>
+      </div>
+
+      <div class="pay-title">Choose Payment</div>
+      <div class="pay-options">
+        <label class="pay-card" id="pay-cash">
+          <input type="radio" name="payment_method" value="cash" checked onchange="selectPay('cash')">
+          <div class="pay-icon">💵</div>
+          <div class="pay-label">Cash</div>
+          <div class="pay-sub">Pay at counter</div>
+        </label>
+        <label class="pay-card" id="pay-online">
+          <input type="radio" name="payment_method" value="online" onchange="selectPay('online')">
+          <div class="pay-icon">📱</div>
+          <div class="pay-label">Online / UPI</div>
+          <div class="pay-sub">Scan QR code</div>
+        </label>
+      </div>
+
+      <button type="submit" class="btn-place">Place Order</button>
+      <button type="button" class="btn-later" onclick="alert('Order saved! Come back anytime, {{ customer_name }}.')">Proceed Later</button>
+    </form>
+
+    {% else %}
+    <div class="empty-cart">
+      <div style="font-size:48px;margin-bottom:12px;">🛒</div>
+      <p>Your cart is empty</p>
+      <a href="/menu/" class="btn-primary">Browse Menu</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+function cartChange(id, action) {
+  fetch('/cart/update/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({item_id: id, action: action})
+  }).then(r => r.json()).then(d => {
+    const qty = d.cart[String(id)] || 0;
+    if (qty === 0) {
+      const el = document.getElementById('ci-' + id);
+      if (el) el.remove();
+    } else {
+      document.getElementById('qty-' + id).textContent = qty;
+    }
+    if (d.count === 0) location.href = '/menu/';
+  });
+}
+function selectPay(m) {
+  document.getElementById('pay-cash').classList.toggle('selected', m === 'cash');
+  document.getElementById('pay-online').classList.toggle('selected', m === 'online');
+}
+document.getElementById('pay-cash') && document.getElementById('pay-cash').classList.add('selected');
+</script>
+{% endblock %}

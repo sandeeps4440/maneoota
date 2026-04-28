@@ -1,0 +1,36 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Order Confirmed — Sandeep S Restaurant{% endblock %}
+{% block content %}
+<div class="app-wrapper">
+  <div class="success-page">
+    <img src="{% static 'logo.png' %}" alt="Sandeep S Restaurant" class="success-logo">
+    <div class="success-icon">✅</div>
+    <h2>Order Confirmed!</h2>
+    <p class="success-sub">Thank you, <strong>{{ order.customer_name }}</strong>!</p>
+    <p style="font-size:12px;color:#aaa;margin-bottom:18px;">Good Food · Good Mood · Great Memories</p>
+    <div class="order-details-card">
+      <div class="od-row"><span>Order #</span><span><strong>{{ order.id }}</strong></span></div>
+      <div class="od-row"><span>Items</span><span>{{ order.items.count }}</span></div>
+      <div class="od-row"><span>Subtotal</span><span>₹{{ order.subtotal }}</span></div>
+      <div class="od-row"><span>GST (5%)</span><span>₹{{ order.tax }}</span></div>
+      <div class="od-row" style="font-weight:700;font-size:16px;"><span>Total Paid</span><span>₹{{ order.total }}</span></div>
+      <div class="od-row"><span>Payment</span><span>{{ order.get_payment_method_display }}</span></div>
+      <div class="od-row"><span>Status</span>
+        <span class="status-badge {{ order.status }}">{{ order.get_status_display }}</span>
+      </div>
+      {% if order.table_number %}
+      <div class="od-row"><span>Table</span><span>{{ order.table_number }}</span></div>
+      {% endif %}
+      {% if order.payment_method == 'cash' %}
+      <div class="od-note">💵 Please pay ₹{{ order.total }} at the counter.</div>
+      {% else %}
+      <div class="od-note">✅ Payment received. Thank you!</div>
+      {% endif %}
+    </div>
+    <a href="/menu/" class="btn-primary" style="display:block;text-align:center;padding:14px;border-radius:14px;">
+      Order More 🍛
+    </a>
+  </div>
+</div>
+{% endblock %}

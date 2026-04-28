@@ -1,0 +1,116 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Admin Dashboard — Mane OOta{% endblock %}
+{% block content %}
+<div class="dashboard">
+  <header class="dash-header">
+    <img src="{% static 'logo.png' %}" alt="logo" style="height:36px;border-radius:6px;"> <span style="color:#fff;font-size:15px;font-weight:600;margin-left:8px;">Admin Dashboard</span>
+    <div class="dash-links">
+      <a href="/admin/">Django Admin</a>
+      <a href="/menu/">Menu</a>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Orders Today</div>
+      <div class="stat-value">{{ orders_today_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Revenue Today</div>
+      <div class="stat-value">₹{{ revenue_today }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Orders This Week</div>
+      <div class="stat-value">{{ orders_week_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Weekly Revenue</div>
+      <div class="stat-value">₹{{ revenue_week }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Menu Items</div>
+      <div class="stat-value">{{ total_items }}</div>
+    </div>
+  </div>
+
+  <div class="dash-body">
+    <!-- Pending Orders -->
+    <div class="dash-section">
+      <h3>Active Orders</h3>
+      {% if pending_orders %}
+      <div class="orders-list">
+        {% for order in pending_orders %}
+        <div class="order-card">
+          <div class="oc-top">
+            <span class="oc-id">#{{ order.id }}</span>
+            <span class="oc-name">{{ order.customer_name }}</span>
+            {% if order.table_number %}<span class="oc-table">Table {{ order.table_number }}</span>{% endif %}
+            <span class="status-badge {{ order.status }}">{{ order.get_status_display }}</span>
+            <span class="pay-badge {{ order.payment_method }}">{{ order.get_payment_method_display }}</span>
+          </div>
+          <div class="oc-items">
+            {% for item in order.items.all %}
+              <span>{{ item.menu_item.emoji }} {{ item.menu_item.name }} ×{{ item.quantity }}</span>
+            {% endfor %}
+          </div>
+          <div class="oc-bottom">
+            <span class="oc-total">₹{{ order.total }}</span>
+            <form method="post" action="/dashboard/order/{{ order.id }}/status/" style="display:inline;">
+              {% csrf_token %}
+              <select name="status" onchange="this.form.submit()" class="status-select">
+                {% for val, label in order.STATUS_CHOICES %}
+                <option value="{{ val }}" {% if order.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </form>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="no-data">No active orders right now.</p>
+      {% endif %}
+    </div>
+
+    <!-- Top Items -->
+    <div class="dash-section">
+      <h3>Top Selling Items</h3>
+      {% for item in top_items %}
+      <div class="top-item-row">
+        <span>{{ item.menu_item__emoji }} {{ item.menu_item__name }}</span>
+        <span class="top-qty">{{ item.total_qty }} sold</span>
+      </div>
+      {% empty %}
+      <p class="no-data">No sales data yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Recent Orders Table -->
+  <div class="dash-section full-width">
+    <h3>Recent Orders</h3>
+    <div class="table-wrap">
+      <table class="orders-table">
+        <thead>
+          <tr><th>#</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Time</th></tr>
+        </thead>
+        <tbody>
+          {% for order in recent_orders %}
+          <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.customer_name }}</td>
+            <td>{{ order.items.count }} item(s)</td>
+            <td>₹{{ order.total }}</td>
+            <td>{{ order.get_payment_method_display }}</td>
+            <td><span class="status-badge {{ order.status }}">{{ order.get_status_display }}</span></td>
+            <td>{{ order.created_at|date:"d M, H:i" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

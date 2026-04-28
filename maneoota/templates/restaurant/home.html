@@ -1,0 +1,71 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Welcome — Sandeep S Restaurant{% endblock %}
+{% block content %}
+
+<div class="welcome-screen">
+
+  <!-- Floating gold particles background -->
+  <div class="particles">
+    <span class="particle p1"></span><span class="particle p2"></span>
+    <span class="particle p3"></span><span class="particle p4"></span>
+    <span class="particle p5"></span><span class="particle p6"></span>
+    <span class="particle p7"></span><span class="particle p8"></span>
+  </div>
+
+  <div class="welcome-layout">
+
+    <!-- LEFT: Owner photo in shaded artistic form -->
+    <div class="owner-side">
+      <div class="owner-frame">
+        <!-- Glow ring behind photo -->
+        <div class="owner-glow-ring"></div>
+        <!-- Photo with gold gradient shade overlay -->
+        <div class="owner-photo-wrap">
+          <img src="{% static 'owner.jpg' %}" alt="Sandeep S" class="owner-photo">
+          <!-- Bottom fade to blend into background -->
+          <div class="owner-shade-bottom"></div>
+          <!-- Subtle gold tint overlay -->
+          <div class="owner-shade-gold"></div>
+        </div>
+        <!-- Name tag below photo -->
+        <div class="owner-tag">
+          <div class="owner-name">Sandeep S</div>
+          <div class="owner-title">Head Chef &amp; Owner</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Logo + form -->
+    <div class="welcome-card">
+
+      <!-- Logo top-right area -->
+      <div class="brand-logo-wrap">
+        <img src="{% static 'logo.png' %}" alt="Sandeep S Restaurant" class="brand-logo-img">
+      </div>
+
+      <p class="welcome-tagline">Good Food · Good Mood · Great Memories</p>
+      <p class="welcome-sub-tag">Enter your name to start ordering</p>
+
+      <form method="post" action="/">
+        {% csrf_token %}
+        <div class="name-form">
+          <input type="text" name="name" placeholder="Your name..." maxlength="50" required autofocus>
+          <button type="submit" class="btn-primary">Let's Order →</button>
+        </div>
+      </form>
+
+      <div class="feature-pills">
+        <span class="pill">🌿 Veg</span>
+        <span class="pill">🍗 Non-Veg</span>
+        <span class="pill">🥢 Chinese</span>
+        <span class="pill">🫓 North Indian</span>
+        <span class="pill">🍲 South Indian</span>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

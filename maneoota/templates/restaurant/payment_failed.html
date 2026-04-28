@@ -1,0 +1,21 @@
+{% extends 'restaurant/base.html' %}
+{% block title %}Payment Failed — Mane OOta{% endblock %}
+{% block content %}
+<div class="app-wrapper">
+  <div class="success-page">
+    <div class="success-icon">❌</div>
+    <h2 style="color:#991B1B;">Payment Failed</h2>
+    <p class="success-sub">Don't worry — your order is saved.</p>
+    <div class="order-details-card">
+      <div class="od-row"><span>Order #</span><span>{{ order.id }}</span></div>
+      <div class="od-row"><span>Amount</span><span>₹{{ order.total }}</span></div>
+      <div class="od-row"><span>Status</span><span style="color:#991B1B;">Payment Failed</span></div>
+      <div class="od-note">No money was deducted. You can retry below.</div>
+    </div>
+    <a href="/order/{{ order.id }}/payment/" class="btn-primary" style="display:block;text-align:center;padding:14px;border-radius:12px;margin-bottom:10px;">
+      🔄 Retry Payment
+    </a>
+    <a href="/menu/" style="display:block;text-align:center;color:#888;font-size:13px;margin-top:10px;">Back to Menu</a>
+  </div>
+</div>
+{% endblock %}

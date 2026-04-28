@@ -1,0 +1,223 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Pay ₹{{ order.total }} — Sandeep S Restaurant{% endblock %}
+
+{% block content %}
+<div class="app-wrapper">
+  <header class="top-bar">
+    <a href="/cart/" class="back-link">← Back</a>
+    <div class="pay-logo-header">
+      <img src="{% static 'logo.png' %}" class="pay-logo-small" alt="logo">
+      <span style="color:#fff;font-size:13px;font-weight:600;">Secure Payment 🔒</span>
+    </div>
+    <div></div>
+  </header>
+
+  <div class="pay-page">
+
+    <!-- Order Summary Card -->
+    <div class="pay-summary-card">
+      <div class="pay-restaurant">Sandeep S Restaurant</div>
+      <div class="pay-order-id">Order #{{ order.id }} · {{ order.customer_name }}</div>
+      <div class="pay-amount-big">₹{{ order.total }}</div>
+      <div class="pay-items-list">
+        {% for item in order.items.all %}
+          <span class="pay-item-tag">{{ item.menu_item.emoji }} {{ item.menu_item.name }} ×{{ item.quantity }}</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Tabs — only show card tab if Razorpay is configured -->
+    <div class="pay-tabs">
+      <button class="pay-tab active" id="tab-upi" onclick="switchTab('upi')">📱 Scan & Pay (UPI)</button>
+      {% if razorpay_enabled %}
+      <button class="pay-tab" id="tab-razorpay" onclick="switchTab('razorpay')">💳 Card / Wallet</button>
+      {% endif %}
+    </div>
+
+    <!-- ══ UPI QR TAB ══ -->
+    <div id="section-upi" class="pay-section">
+
+      <!-- Auto-detect status -->
+      <div class="auto-status-bar" id="auto-status-bar">
+        <span class="pulse-dot"></span>
+        <span id="auto-status-text">Waiting for payment… auto-detecting</span>
+      </div>
+
+      <p class="qr-instruction">Open <strong>PhonePe / GPay / Paytm</strong> and scan below</p>
+
+      <!-- Real PhonePe QR -->
+      <div class="qr-real-box">
+        <img src="{% static 'qr_phonepe.jpg' %}" alt="PhonePe QR Code" class="qr-real-img">
+        <div class="qr-amount-overlay">₹{{ order.total }}</div>
+      </div>
+
+      <!-- Open UPI app directly on mobile -->
+      <div style="text-align:center;margin:20px 0 12px;">
+        <a href="upi://pay?pa={{ upi_id }}&pn=Sandeep+S+Restaurant&am={{ order.total }}&tn=Order_{{ order.id }}&cu=INR"
+           class="btn-open-upi">📲 Open UPI App Directly</a>
+      </div>
+
+      <div class="upi-apps-row">
+        <span class="upi-chip">PhonePe</span>
+        <span class="upi-chip">Google Pay</span>
+        <span class="upi-chip">Paytm</span>
+        <span class="upi-chip">BHIM</span>
+      </div>
+
+      <!-- Steps -->
+      <div class="upi-steps">
+        <div class="upi-step"><span class="step-num">1</span> Open PhonePe / GPay / any UPI app</div>
+        <div class="upi-step"><span class="step-num">2</span> Tap "Scan QR" and scan the code above</div>
+        <div class="upi-step"><span class="step-num">3</span> Pay exactly <strong>₹{{ order.total }}</strong> and confirm in your app</div>
+        <div class="upi-step auto-step">
+          <span class="step-num" style="background:#16A34A;">✓</span>
+          Order confirms <strong>automatically</strong> — no button needed!
+        </div>
+      </div>
+
+      <!-- Timer bar -->
+      <div class="pay-timer">
+        <div class="timer-icon">⏱</div>
+        <div style="flex:1;">
+          <div class="timer-label">Listening for payment confirmation</div>
+          <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar"></div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ══ CARD/WALLET TAB (only if Razorpay configured) ══ -->
+    {% if razorpay_enabled %}
+    <div id="section-razorpay" class="pay-section" style="display:none;">
+      <div class="pay-methods-row">
+        <span class="pay-method-chip">💳 Cards</span>
+        <span class="pay-method-chip">🏦 Net Banking</span>
+        <span class="pay-method-chip">💰 Wallets</span>
+      </div>
+      <button id="pay-btn" class="btn-pay-now" onclick="openRazorpay()">
+        <span id="pay-btn-text">Pay ₹{{ order.total }} via Card / Wallet</span>
+      </button>
+      <div class="razorpay-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" fill="#528FF0"/>
+        </svg>
+        Secured by <strong>Razorpay</strong>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+
+<!-- Auto-success overlay (shown when payment detected) -->
+<div id="success-overlay" class="success-overlay hidden">
+  <div class="success-overlay-card">
+    <div class="so-anim">✅</div>
+    <div class="so-title">Payment Received!</div>
+    <div class="so-sub">₹{{ order.total }} paid successfully</div>
+    <div class="so-msg">Order #{{ order.id }} confirmed!<br>Redirecting…</div>
+    <div class="so-spinner"></div>
+  </div>
+</div>
+
+<!-- Razorpay failure overlay -->
+<div id="payment-overlay" class="payment-overlay hidden">
+  <div class="overlay-card" id="overlay-card">
+    <div id="overlay-icon" class="overlay-icon">⏳</div>
+    <div id="overlay-title" class="overlay-title">Processing...</div>
+    <div id="overlay-msg" class="overlay-msg">Please wait</div>
+    <div id="overlay-spinner" class="overlay-spinner"></div>
+    <a id="overlay-btn" href="#" class="overlay-btn hidden">Continue</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if razorpay_enabled %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+{% endif %}
+<script>
+const ORDER_ID   = {{ order.id }};
+const CSRF       = '{{ csrf_token }}';
+const STATUS_URL = `/payment/status/${ORDER_ID}/`;
+const SUCCESS_URL= `/order/${ORDER_ID}/success/`;
+let pollTimer = null, pollCount = 0;
+const MAX_POLLS = 200; // ~10 minutes
+
+// Start auto-polling as soon as page loads
+document.addEventListener('DOMContentLoaded', startPolling);
+
+function startPolling() {
+  pollTimer = setInterval(async () => {
+    pollCount++;
+    updateStatus();
+    try {
+      const res  = await fetch(STATUS_URL);
+      const data = await res.json();
+      if (data.status === 'paid') {
+        clearInterval(pollTimer);
+        showSuccessOverlay();
+        setTimeout(() => window.location.href = SUCCESS_URL, 2200);
+      }
+    } catch(e) { /* network blip, keep polling */ }
+    if (pollCount >= MAX_POLLS) {
+      clearInterval(pollTimer);
+      document.getElementById('auto-status-text').textContent = 'Session expired. Refresh the page.';
+      document.getElementById('auto-status-bar').style.background = '#FEE2E2';
+      document.getElementById('auto-status-bar').style.borderColor = '#fca5a5';
+    }
+  }, 3000);
+}
+
+function updateStatus() {
+  const secs = pollCount * 3;
+  const m = Math.floor(secs/60), s = secs%60;
+  document.getElementById('auto-status-text').textContent =
+    `Listening for payment… ${m>0?m+'m ':''}${s}s elapsed`;
+  document.getElementById('timer-bar').style.width =
+    Math.min((pollCount/MAX_POLLS)*100, 100) + '%';
+}
+
+function showSuccessOverlay() {
+  document.getElementById('success-overlay').classList.remove('hidden');
+}
+
+function switchTab(tab) {
+  document.getElementById('tab-upi').classList.toggle('active', tab==='upi');
+  const rzTab = document.getElementById('tab-razorpay');
+  if (rzTab) rzTab.classList.toggle('active', tab==='razorpay');
+  document.getElementById('section-upi').style.display      = tab==='upi'      ? 'block':'none';
+  const rzSec = document.getElementById('section-razorpay');
+  if (rzSec) rzSec.style.display = tab==='razorpay' ? 'block':'none';
+}
+
+{% if razorpay_enabled %}
+function openRazorpay() {
+  const btn = document.getElementById('pay-btn');
+  btn.disabled = true;
+  document.getElementById('pay-btn-text').textContent = 'Opening payment...';
+  new Razorpay({
+    key:         '{{ razorpay_key_id }}',
+    amount:      {{ amount_paise }},
+    currency:    '{{ currency }}',
+    name:        'Sandeep S Restaurant',
+    description: 'Order #{{ order.id }}',
+    order_id:    '{{ razorpay_order_id }}',
+    prefill:     { name:'{{ customer_name }}', contact:'{{ customer_phone }}' },
+    theme:       { color: '#BA7517' },
+    handler: function(response) {
+      fetch('/payment/verify/', {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
+        body: JSON.stringify(response),
+      }).then(r=>r.json()).then(data=>{
+        if (data.status==='ok') { clearInterval(pollTimer); showSuccessOverlay(); setTimeout(()=>window.location.href=data.redirect,2200); }
+      });
+    },
+    modal: { ondismiss: ()=>{ btn.disabled=false; document.getElementById('pay-btn-text').textContent='Pay ₹{{ order.total }} via Card / Wallet'; } }
+  }).open();
+}
+{% endif %}
+</script>
+{% endblock %}

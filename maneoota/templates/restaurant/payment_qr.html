@@ -1,0 +1,58 @@
+{% extends 'restaurant/base.html' %}
+{% block title %}Pay Online — Mane OOta{% endblock %}
+{% block content %}
+<div class="app-wrapper">
+  <header class="top-bar">
+    <a href="/cart/" class="back-link">← Back</a>
+    <div class="top-logo">📱 Online Payment</div>
+    <div></div>
+  </header>
+  <div class="qr-page">
+    <h2 class="qr-title">Scan & Pay</h2>
+    <p class="qr-sub">Use PhonePe, Google Pay, Paytm or any UPI app</p>
+    <div class="qr-box">
+      <svg width="180" height="180" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+        <rect width="180" height="180" fill="white"/>
+        <rect x="12" y="12" width="60" height="60" fill="none" stroke="#222" stroke-width="5"/>
+        <rect x="21" y="21" width="42" height="42" fill="#222"/>
+        <rect x="26" y="26" width="32" height="32" fill="white"/>
+        <rect x="31" y="31" width="22" height="22" fill="#222"/>
+        <rect x="108" y="12" width="60" height="60" fill="none" stroke="#222" stroke-width="5"/>
+        <rect x="117" y="21" width="42" height="42" fill="#222"/>
+        <rect x="122" y="26" width="32" height="32" fill="white"/>
+        <rect x="127" y="31" width="22" height="22" fill="#222"/>
+        <rect x="12" y="108" width="60" height="60" fill="none" stroke="#222" stroke-width="5"/>
+        <rect x="21" y="117" width="42" height="42" fill="#222"/>
+        <rect x="26" y="122" width="32" height="32" fill="white"/>
+        <rect x="31" y="127" width="22" height="22" fill="#222"/>
+        <rect x="84" y="84" width="12" height="12" fill="#222"/>
+        <rect x="100" y="84" width="12" height="12" fill="#222"/>
+        <rect x="84" y="100" width="12" height="12" fill="#222"/>
+        <rect x="100" y="100" width="12" height="12" fill="#222"/>
+        <rect x="116" y="84" width="12" height="12" fill="#222"/>
+        <rect x="132" y="84" width="12" height="12" fill="#222"/>
+        <rect x="148" y="84" width="12" height="12" fill="#222"/>
+        <rect x="116" y="100" width="12" height="12" fill="#222"/>
+        <rect x="148" y="100" width="12" height="12" fill="#222"/>
+        <rect x="132" y="116" width="12" height="12" fill="#222"/>
+        <rect x="84" y="116" width="12" height="12" fill="#222"/>
+        <rect x="84" y="132" width="12" height="12" fill="#222"/>
+        <rect x="100" y="148" width="12" height="12" fill="#222"/>
+        <rect x="132" y="148" width="12" height="12" fill="#222"/>
+        <rect x="148" y="132" width="12" height="12" fill="#222"/>
+        <rect x="116" y="132" width="12" height="12" fill="#222"/>
+        <rect x="148" y="148" width="12" height="12" fill="#222"/>
+        <text x="90" y="175" text-anchor="middle" font-size="9" fill="#BA7517" font-family="sans-serif" font-weight="bold">Mane OOta · UPI</text>
+      </svg>
+    </div>
+    <div class="qr-amount">₹{{ order.total }}</div>
+    <div class="qr-upi">UPI ID: <strong>maneoota@upi</strong></div>
+    <div class="qr-order">Order #{{ order.id }} &middot; {{ order.customer_name }}</div>
+    <form method="post" action="/order/{{ order.id }}/confirm-payment/">
+      {% csrf_token %}
+      <button type="submit" class="btn-paid">✓ Payment Done</button>
+    </form>
+    <p class="qr-note">After paying, tap the button above to confirm your order</p>
+  </div>
+</div>
+{% endblock %}

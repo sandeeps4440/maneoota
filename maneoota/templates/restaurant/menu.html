@@ -1,0 +1,154 @@
+{% extends 'restaurant/base.html' %}
+{% load static %}
+{% block title %}Menu — Sandeep S Restaurant{% endblock %}
+{% block content %}
+<div class="app-wrapper">
+
+  <!-- Top Bar with logo -->
+  <header class="top-bar">
+    <img src="{% static 'logo.png' %}" alt="Sandeep S Restaurant" class="topbar-logo">
+    <div class="top-user">Hi, {{ customer_name }} 👋</div>
+  </header>
+
+  <!-- Search -->
+  <div class="search-bar">
+    <input type="text" id="search-input" placeholder="🔍  Search dishes, e.g. dosa, chicken..." oninput="searchItems()">
+  </div>
+
+  <!-- Categories -->
+  <div class="categories-row" id="cat-row">
+    <button class="cat-btn active" onclick="filterCat('all', this)">All</button>
+    {% for cat in categories %}
+    <button class="cat-btn" onclick="filterCat('{{ cat.name }}', this)">{{ cat.icon }} {{ cat.name }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="section-label" id="section-label">All Items</div>
+
+  <!-- Food Grid -->
+  <div class="food-grid" id="food-grid">
+    {% for item in all_items %}
+    <div class="food-card" data-id="{{ item.id }}" data-cat="{{ item.category.name }}" data-name="{{ item.name|lower }}">
+
+      <div class="food-img-wrap">
+        {% if item.image %}
+          <img class="food-img" src="{{ item.image.url }}" alt="{{ item.name }}" loading="lazy"
+               onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80'">
+        {% elif item.image_url %}
+          <img class="food-img" src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy"
+               onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&q=80'">
+        {% else %}
+          <div class="food-img food-emoji-fallback">{{ item.emoji }}</div>
+        {% endif %}
+        <div class="veg-badge-wrap">
+          <span class="veg-dot {% if item.food_type == 'veg' %}dot-veg{% else %}dot-nonveg{% endif %}"></span>
+          <span class="veg-label">{% if item.food_type == 'veg' %}Veg{% else %}Non-Veg{% endif %}</span>
+        </div>
+      </div>
+
+      <div class="food-body">
+        <div class="food-name">{{ item.name }}</div>
+        <div class="food-desc">{{ item.description|truncatechars:70 }}</div>
+        <div class="ingredients-wrap">
+          <div class="ingr-label">🧂 Contains:</div>
+          <div class="ingr-list">{{ item.ingredients|truncatechars:80 }}</div>
+        </div>
+        <div class="food-footer">
+          <span class="food-price">₹{{ item.price }}</span>
+          <div class="qty-control" id="ctrl-{{ item.id }}">
+            <button class="btn-add" onclick="addToCart({{ item.id }})">Add +</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="empty-state" style="display:none;text-align:center;padding:40px 20px;color:#aaa;">
+    <div style="font-size:40px;margin-bottom:10px;">🔍</div>
+    <div>No dishes found</div>
+  </div>
+
+  <!-- Cart bar -->
+  <div class="cart-bar" id="cart-bar" style="display:none;" onclick="window.location.href='/cart/'">
+    <div>
+      <div class="cart-count" id="cart-count-text">0 items</div>
+      <div class="cart-total-bar" id="cart-total-text">₹0</div>
+    </div>
+    <div class="cart-cta">View Cart →</div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token }}';
+let cartData = {};
+
+function addToCart(id) { updateCart(id, 'add'); }
+
+function updateCart(id, action) {
+  fetch('/cart/update/', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'X-CSRFToken': CSRF},
+    body: JSON.stringify({item_id: id, action: action})
+  }).then(r => r.json()).then(data => {
+    cartData = data.cart;
+    updateCartBar(data.count, data.total);
+    renderQtyControl(id);
+  });
+}
+
+function renderQtyControl(id) {
+  const ctrl = document.getElementById('ctrl-' + id);
+  if (!ctrl) return;
+  const qty = cartData[String(id)] || 0;
+  if (qty === 0) {
+    ctrl.innerHTML = `<button class="btn-add" onclick="addToCart(${id})">Add +</button>`;
+  } else {
+    ctrl.innerHTML = `
+      <div class="qty-row">
+        <button class="qty-btn" onclick="updateCart(${id},'remove')">−</button>
+        <span class="qty-num">${qty}</span>
+        <button class="qty-btn" onclick="updateCart(${id},'add')">+</button>
+      </div>`;
+  }
+}
+
+function updateCartBar(count, total) {
+  const bar = document.getElementById('cart-bar');
+  if (count > 0) {
+    bar.style.display = 'flex';
+    document.getElementById('cart-count-text').textContent = count + ' item' + (count > 1 ? 's' : '') + ' added';
+    document.getElementById('cart-total-text').textContent = '₹' + total;
+  } else { bar.style.display = 'none'; }
+}
+
+function filterCat(cat, btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('section-label').textContent = cat === 'all' ? 'All Items' : cat + ' Items';
+  document.getElementById('search-input').value = '';
+  let visible = 0;
+  document.querySelectorAll('.food-card').forEach(card => {
+    const show = cat === 'all' || card.dataset.cat === cat;
+    card.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('empty-state').style.display = visible === 0 ? 'block' : 'none';
+}
+
+function searchItems() {
+  const q = document.getElementById('search-input').value.toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('.food-card').forEach(card => {
+    const show = card.dataset.name.includes(q);
+    card.style.display = show ? '' : 'none';
+    if (show) visible++;
+  });
+  document.getElementById('empty-state').style.display = visible === 0 ? 'block' : 'none';
+}
+</script>
+{% endblock %}
